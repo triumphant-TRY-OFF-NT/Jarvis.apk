@@ -1,0 +1,44 @@
+name: Build Jarvis APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Signing key
+        run: |
+          if [ ! -f signing/jarvis.jks ]; then
+            mkdir -p signing
+            keytool -genkeypair -keystore signing/jarvis.jks -storepass jarvis123 -keypass jarvis123 -alias jarvis -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Jarvis, O=TRY-OFF-NT"
+            git config user.name "Jarvis builder"
+            git config user.email "builder@users.noreply.github.com"
+            git add signing/jarvis.jks
+            git commit -m "Add signing key"
+            git push
+          fi
+      - name: Build APK
+        run: gradle --no-daemon assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-APK
+          path: app/build/outputs/apk/release/app-release.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" app/build/outputs/apk/release/app-release.apk --title "Jarvis build ${{ github.run_number }}" --notes "Jarvis app"
