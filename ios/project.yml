@@ -1,0 +1,39 @@
+name: JarvisIOS
+options:
+  bundleIdPrefix: com.tryoffnt
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  JarvisIOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - JarvisIOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tryoffnt.jarvis
+        PRODUCT_NAME: Jarvis
+        MARKETING_VERSION: "3.3.17"
+        CURRENT_PROJECT_VERSION: "63"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGNING_ALLOWED: "NO"
+    info:
+      path: JarvisIOS/Info.plist
+      properties:
+        CFBundleDisplayName: Jarvis
+        UILaunchStoryboardName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: Jarvis uses the microphone so you can talk to Jarvis in Live and dictation.
+        NSCameraUsageDescription: Jarvis uses the camera in Live so Jarvis can see what you show it.
+        NSPhotoLibraryUsageDescription: Jarvis lets you pick pictures and videos to enhance or edit.
