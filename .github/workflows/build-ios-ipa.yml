@@ -1,5 +1,8 @@
 name: Build iOS IPA
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -54,3 +57,13 @@ jobs:
           name: Jarvis-unsigned-ipa
           path: Jarvis-unsigned.ipa
           if-no-files-found: error
+
+      - name: Publish IPA to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view ios-unsigned-build-1 >/dev/null 2>&1; then
+            gh release upload ios-unsigned-build-1 Jarvis-unsigned.ipa --clobber
+          else
+            gh release create ios-unsigned-build-1 Jarvis-unsigned.ipa --title "Jarvis iOS unsigned build 1" --notes "Unsigned Jarvis IPA for sideloading. Download Jarvis-unsigned.ipa below; no GitHub login required."
+          fi
