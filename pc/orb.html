@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:76px;height:76px;background:transparent;overflow:hidden;
+font-family:sans-serif;-webkit-user-select:none;user-select:none}
+#orb{width:64px;height:64px;margin:6px;border-radius:50%;cursor:pointer;position:relative;
+border:2px solid #38bdf8;box-sizing:border-box;
+box-shadow:0 0 18px rgba(56,189,248,.65),inset 0 0 16px rgba(56,189,248,.55);
+animation:spin 9s linear infinite}
+#orb:before{content:'';position:absolute;inset:9px;border-radius:50%;
+border:1.5px dashed rgba(125,211,252,.9)}
+#orb:after{content:'';position:absolute;inset:22px;border-radius:50%;
+background:radial-gradient(circle,#7dd3fc,#0369a1)}
+#orb:active{transform:scale(.94)}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style></head><body><div id="orb" title="Jarvis — click open, double-click Live, drag move, right-click menu"></div>
+<script>
+var orb=document.getElementById('orb'),down=null,moved=false,lastClick=0;
+orb.addEventListener('mousedown',function(e){down={x:e.screenX,y:e.screenY};moved=false;});
+window.addEventListener('mousemove',function(e){
+  if(!down)return;
+  var dx=e.screenX-down.x,dy=e.screenY-down.y;
+  if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
+  if(moved){window.__jvOrb.move(dx,dy);down={x:e.screenX,y:e.screenY};}
+});
+window.addEventListener('mouseup',function(){
+  if(!down)return;down=null;
+  if(moved)return;
+  var now=Date.now();
+  if(now-lastClick<400){window.__jvOrb.live();lastClick=0;}
+  else{lastClick=now;setTimeout(function(){if(lastClick)window.__jvOrb.click();},420);}
+});
+orb.addEventListener('contextmenu',function(e){e.preventDefault();window.__jvOrb.menu();});
+</script></body></html>

@@ -1,0 +1,17 @@
+{
+  "name": "jarvis-pc",
+  "version": "3.3.17",
+  "description": "Jarvis for PC — personal AI by TRY-OFF-NT. ALWAYS TRY",
+  "main": "main.js",
+  "author": "TRY-OFF-NT",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win portable" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.tryoffnt.jarvis.pc",
+    "productName": "Jarvis",
+    "files": ["main.js", "preload.js", "orb-preload.js", "orb.html", "build/icon.png", "package.json"],
+    "win": { "target": "portable", "icon": "build/icon.png",
+             "artifactName": "Jarvis-PC-${version}.exe" },
+    "portable": { "artifactName": "Jarvis-PC-${version}.exe" }
+  }
+}
