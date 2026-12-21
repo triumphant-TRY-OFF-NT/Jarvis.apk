@@ -1,69 +1,115 @@
-name: Build iOS IPA
+name: Build Jarvis iOS FREE IPA (unsigned, free)
 
-permissions:
-  contents: write
+# JV_IPHONE_TWO_EDITIONS: FREE edition only. This workflow belongs
+# in the PUBLIC Jarvis.apk repo. It builds scheme JarvisIOS, which
+# has NO VIP flag compiled in (verified below: the app binary must
+# not contain the VIP edition flag). Restrictions stay; a VIP code
+# still unlocks VIP inside the app.
+# NEVER build/upload the VIP-UNLIMITED IPA here: anybody can
+# download artifacts/releases from a public repo, and anybody with
+# the VIP file gets VIP unlimited. VIP builds in the PRIVATE repo
+# only (build-ios-vip-ipa.yml, workflow_dispatch, artifact only).
+#
+# Unsigned IPA: sign at install with a free Apple ID via
+# SideStore / AltStore / Sideloadly (7-day refresh, max 3 apps).
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
     paths:
       - "ios/**"
       - ".github/workflows/build-ios-ipa.yml"
 
+permissions:
+  contents: write
+
 jobs:
-  build:
-    name: Build unsigned IPA
-    runs-on: macos-latest
+  build-ipa:
+    runs-on: macos-14
+    timeout-minutes: 30
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Generate app icon (binary not pushed via connector)
+        run: |
+          python3 - <<'PYEOF'
+          import zlib, struct, math
+          W=H=1024
+          raw=bytearray()
+          for y in range(H):
+              raw.append(0)
+              for x in range(W):
+                  dx,dy=x-512,y-512
+                  d=math.hypot(dx,dy)
+                  if d<300:
+                      t=d/300
+                      r,g,b=int(20+40*(1-t)),int(120+80*(1-t)),255
+                  elif d<330:
+                      r,g,b=80,180,255
+                  else:
+                      r,g,b=5,8,20
+                  raw+=bytes((r,g,b))
+          def chunk(t,data):
+              c=t+data
+              return struct.pack(">I",len(data))+c+struct.pack(">I",zlib.crc32(c)&0xffffffff)
+          png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",W,H,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(bytes(raw),6))+chunk(b"IEND",b"")
+          open("ios/JarvisIOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png","wb").write(png)
+          print(len(png))
+          PYEOF
 
       - name: Generate Xcode project
         working-directory: ios
         run: xcodegen generate
 
-      - name: Build unsigned app
+      - name: Build unsigned app (JarvisIOS)
+        working-directory: ios
         run: |
-          xcodebuild \
-            -project ios/JarvisIOS.xcodeproj \
+          xcodebuild build \
+            -project JarvisIOS.xcodeproj \
             -scheme JarvisIOS \
             -configuration Release \
-            -sdk iphoneos \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedDataFree \
+            CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="" \
-            build
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
 
-      - name: Package unsigned IPA
+      - name: Verify FREE (no VIP flag in binary) + package IPA
+        working-directory: ios
         run: |
-          APP_PATH="build/Build/Products/Release-iphoneos/Jarvis.app"
-          test -d "$APP_PATH"
-          rm -rf Payload Jarvis-unsigned.ipa
-          mkdir Payload
-          cp -R "$APP_PATH" Payload/
-          zip -r Jarvis-unsigned.ipa Payload
-          ls -lh Jarvis-unsigned.ipa
+          APP=$(find build/DerivedDataFree/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "App: $APP"
+          test -n "$APP"
+          if strings "$APP/Jarvis" | grep -q "vip-""unlimited"; then
+            echo "FAIL: VIP flag found in FREE build"; exit 1
+          fi
+          echo "OK: FREE build, no VIP flag"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build && zip -qry Jarvis-FREE-unsigned.ipa Payload
+          cp Jarvis-FREE-unsigned.ipa Jarvis-unsigned.ipa
+          ls -lh Jarvis-FREE-unsigned.ipa Jarvis-unsigned.ipa
+          shasum -a 256 Jarvis-FREE-unsigned.ipa
 
-      - name: Upload IPA artifact
+      - name: Upload FREE IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-unsigned-ipa
-          path: Jarvis-unsigned.ipa
-          if-no-files-found: error
+          name: Jarvis-FREE-unsigned-ipa
+          path: |
+            ios/build/Jarvis-FREE-unsigned.ipa
+            ios/build/Jarvis-unsigned.ipa
+          retention-days: 30
 
-      - name: Publish IPA to GitHub release
+      - name: Publish FREE IPA to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view ios-unsigned-build-1 >/dev/null 2>&1; then
-            gh release upload ios-unsigned-build-1 Jarvis-unsigned.ipa --clobber
+            gh release upload ios-unsigned-build-1 ios/build/Jarvis-unsigned.ipa ios/build/Jarvis-FREE-unsigned.ipa --clobber
           else
-            gh release create ios-unsigned-build-1 Jarvis-unsigned.ipa --title "Jarvis iOS unsigned build 1" --notes "Unsigned Jarvis IPA for sideloading. Download Jarvis-unsigned.ipa below; no GitHub login required."
+            gh release create ios-unsigned-build-1 ios/build/Jarvis-unsigned.ipa ios/build/Jarvis-FREE-unsigned.ipa --title "Jarvis iOS unsigned build 1" --notes "Unsigned Jarvis FREE IPA for sideloading. Download Jarvis-unsigned.ipa below; no GitHub login required. Sign with free Apple ID via SideStore/AltStore/Sideloadly; 7-day refresh."
           fi
