@@ -1,0 +1,29 @@
+name: Build Jarvis PC FREE (Windows portable)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["pc/**", ".github/workflows/build-windows-pc.yml"]
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: pc } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Verify FREE (no VIP flag in source)
+        shell: pwsh
+        run: |
+          if (Select-String -Path *.js,*.html,*.json -Pattern 'vip-unlimite[d]' -Quiet) { throw 'VIP flag leaked into FREE PC source' }
+      - name: Fetch app icon (binary, not in snapshot)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Invoke-WebRequest https://jarvis-brain-wn4n.onrender.com/icon-512.png -OutFile build/icon.png
+      - run: npm install --no-audit --no-fund
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-PC-FREE-portable
+          path: pc/dist/*.exe
+          retention-days: 30
