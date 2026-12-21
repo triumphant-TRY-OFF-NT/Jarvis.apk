@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import UIKit
 
 @main
 struct JarvisApp: App {
@@ -50,6 +51,28 @@ struct JarvisWebView: UIViewRepresentable {
                 webView.load(URLRequest(url: url))
             }
             return nil
+        }
+
+        // JV_IPHONE_PARITY: mailto:/tel:/sms:/WhatsApp/TikTok and other
+        // external links must open the real iPhone app, not trap inside
+        // the web view. Jarvis's own host stays inside.
+        func webView(_ webView: WKWebView,
+                     decidePolicyFor navigationAction: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = navigationAction.request.url else {
+                decisionHandler(.allow); return
+            }
+            let scheme = (url.scheme ?? "").lowercased()
+            if scheme != "http" && scheme != "https" && scheme != "about" {
+                UIApplication.shared.open(url)
+                decisionHandler(.cancel); return
+            }
+            if let host = url.host, host != "jarvis-brain-wn4n.onrender.com",
+               navigationAction.navigationType == .linkActivated {
+                UIApplication.shared.open(url)
+                decisionHandler(.cancel); return
+            }
+            decisionHandler(.allow)
         }
 
         // Grant mic/camera to Jarvis's own page when iOS has already

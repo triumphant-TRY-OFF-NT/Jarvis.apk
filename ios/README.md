@@ -44,3 +44,7 @@ into the **public** `Jarvis.apk` repo (free macOS minutes), then
 Actions → Build Jarvis iOS IPA → Run workflow → download artifact.
 Do not put Apple ID passwords in GitHub secrets for signing — signing
 happens on each person's own iPhone/computer, never in CI.
+
+## VIP (creator + friends)
+
+VIP is server-side on the same backend as Android: creator Google account gets VIP free forever automatically; close friends redeem a free one-use code in Tools > Private & safe > VIP code inside the iPhone app/PWA, same as Android. No Apple payment needed for creator/friend-code VIP.
