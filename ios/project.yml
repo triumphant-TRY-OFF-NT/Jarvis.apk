@@ -28,6 +28,8 @@ targets:
       path: JarvisIOS/Info.plist
       properties:
         CFBundleDisplayName: Jarvis
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchStoryboardName: ""
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
