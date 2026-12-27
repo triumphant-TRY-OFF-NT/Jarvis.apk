@@ -1,90 +1,139 @@
 import SwiftUI
-import WebKit
-import UIKit
 
+// Jarvis native iPhone app v186 (3.3.17). Real SwiftUI, no web view.
+// FREE public edition: restrictions stay. Same app as VIP, only VIP differs.
 @main
 struct JarvisApp: App {
+    @StateObject private var store = JarvisStore()
+
     var body: some Scene {
-        WindowGroup { ContentView() }
+        WindowGroup {
+            RootView()
+                .environmentObject(store)
+                .preferredColorScheme(.dark)
+        }
     }
 }
 
-struct ContentView: View {
+struct RootView: View {
+    @EnvironmentObject var store: JarvisStore
+    @State private var showIntro = true
+
     var body: some View {
-        JarvisWebView()
-            .ignoresSafeArea(edges: .bottom)
-            .background(Color.black)
+        ZStack {
+            if store.isSignedIn {
+                TabView {
+                    ChatView()
+                        .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right.fill") }
+                    LiveView()
+                        .tabItem { Label("Live", systemImage: "waveform") }
+                    ToolsView()
+                        .tabItem { Label("Tools", systemImage: "wrench.and.screwdriver.fill") }
+                    SettingsView()
+                        .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                }
+                .tint(JarvisTheme.accent)
+            } else {
+                LoginView()
+            }
+            if showIntro {
+                IntroView()
+                    .transition(.opacity)
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                            withAnimation(.easeOut(duration: 0.5)) { showIntro = false }
+                        }
+                    }
+            }
+        }
+        .background(JarvisTheme.navy.ignoresSafeArea())
     }
 }
 
-struct JarvisWebView: UIViewRepresentable {
-    // JV_MORE_FEATURES_V165 JV_GLOW_STRENGTH_V165 JV_HELMET_BLUE_V164 JV_HELMET_SMALL_V163 JV_BIG_FEATURE_V166 JV_SETTINGS_PRESS_V166 JV_EMOJI_MOOD_V166 JV_UI_ENGLISH_V166 JV_SETTINGS_VIDEO_V167 JV_SETTINGS_SEARCH_CLAP_LIVE_MOOD_V168 JV_VIDEO_GLITCH_V169 JV_BROWSER_FAULTS_V170 JV_REPO_BIG_V170 JV_SPOKEN_AUTO_V171 JV_PIDGIN_FIX_V172 JV_ENHANCER_SHARP_V173 JV_ENHANCER_FIX_V174 JV_ENHANCER_100_V175 JV_BRAINS_SHOW_V176 JV_FAULTS_V177 JV_BRIGHT_BOARD_V178 JV_MISSED_CALL_V179 JV_FINAL_V180 JV_MIC_LOOP_V181 JV_CREDIT_V181 JV_SIMPLE_V182 JV_CREDIT_V182 JV_POLISH_V183 JV_SETTINGS_V184 JV_USAGE_V184 JV_BUSY_V185: same Life OS + Settings press + Mood and emojis + English UI page as Android + green motherboard AppIcon; final polish, clean face no overlay card, shared Jarvis page (same page as Android); build183 cache-bust so iPhone does not stay old.
-    // Same live Jarvis the PWA uses, so chat/brains/updates stay in sync.
-    private let startURL = URL(string: "https://jarvis-brain-wn4n.onrender.com/app?build=185")!
+struct IntroView: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            OrbView(thinking: false, size: 150)
+            Text("JARVIS")
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+            Text("A PRODUCT OF TRY-OFF-NT")
+                .font(.caption.weight(.bold))
+                .foregroundColor(JarvisTheme.bright)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(JarvisTheme.navy.ignoresSafeArea())
+    }
+}
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+// Gmail-name boom: one name field, no password, asked once.
+struct LoginView: View {
+    @EnvironmentObject var store: JarvisStore
+    @State private var name = ""
+    @State private var busy = false
+    @State private var error = ""
 
-    func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = []
-        config.websiteDataStore = .default() // keep sign-in between launches
-        let webView = WKWebView(frame: .zero, configuration: config)
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
-        webView.allowsBackForwardNavigationGestures = true
-        webView.scrollView.bounces = false
-        webView.backgroundColor = .black
-        webView.isOpaque = false
-        webView.load(URLRequest(url: startURL))
-        return webView
+    var body: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            OrbView(thinking: busy, size: 150)
+            Text("JARVIS")
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+            Text("Type your Gmail name and boom, you are in.\nNo password. Jarvis asks once and remembers.")
+                .font(.subheadline)
+                .foregroundColor(JarvisTheme.muted)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 28)
+            TextField("Your Gmail name", text: $name)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .foregroundColor(.white)
+                .padding(15)
+                .background(JarvisTheme.panel)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal, 24)
+            Button {
+                signIn()
+            } label: {
+                HStack(spacing: 8) {
+                    if busy { ProgressView().tint(.white) }
+                    Text(busy ? "Waking Jarvis..." : "Enter Jarvis")
+                        .font(.headline)
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(JarvisTheme.accent)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
+            .padding(.horizontal, 24)
+            if !error.isEmpty {
+                Text(error)
+                    .font(.subheadline).foregroundColor(.red.opacity(0.9))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+            }
+            Spacer()
+            Text("A PRODUCT OF TRY-OFF-NT")
+                .font(.caption.weight(.bold))
+                .foregroundColor(JarvisTheme.muted)
+                .padding(.bottom, 18)
+        }
+        .background(JarvisTheme.navy.ignoresSafeArea())
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
-
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        // Open target=_blank / external links in the same web view.
-        func webView(_ webView: WKWebView,
-                     createWebViewWith configuration: WKWebViewConfiguration,
-                     for navigationAction: WKNavigationAction,
-                     windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = navigationAction.request.url {
-                webView.load(URLRequest(url: url))
+    private func signIn() {
+        busy = true
+        error = ""
+        Task { @MainActor in
+            do {
+                try await store.signIn(name: name)
+            } catch {
+                self.error = "Could not sign in: \(error.localizedDescription)"
             }
-            return nil
-        }
-
-        // JV_IPHONE_PARITY: mailto:/tel:/sms:/WhatsApp/TikTok and other
-        // external links must open the real iPhone app, not trap inside
-        // the web view. Jarvis's own host stays inside.
-        func webView(_ webView: WKWebView,
-                     decidePolicyFor navigationAction: WKNavigationAction,
-                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            guard let url = navigationAction.request.url else {
-                decisionHandler(.allow); return
-            }
-            let scheme = (url.scheme ?? "").lowercased()
-            if scheme != "http" && scheme != "https" && scheme != "about" {
-                UIApplication.shared.open(url)
-                decisionHandler(.cancel); return
-            }
-            if let host = url.host, host != "jarvis-brain-wn4n.onrender.com",
-               navigationAction.navigationType == .linkActivated {
-                UIApplication.shared.open(url)
-                decisionHandler(.cancel); return
-            }
-            decisionHandler(.allow)
-        }
-
-        // Grant mic/camera to Jarvis's own page when iOS has already
-        // approved the app-level permission (Info.plist usage strings).
-        @available(iOS 15.0, *)
-        func webView(_ webView: WKWebView,
-                     requestMediaCapturePermissionFor origin: WKSecurityOrigin,
-                     initiatedByFrame frame: WKFrameInfo,
-                     type: WKMediaCaptureType,
-                     decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-            decisionHandler(origin.host == "jarvis-brain-wn4n.onrender.com" ? .grant : .deny)
+            busy = false
         }
     }
 }

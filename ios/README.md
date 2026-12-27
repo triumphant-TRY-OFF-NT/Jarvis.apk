@@ -1,87 +1,63 @@
-# Jarvis iOS — free GitHub build, honest install limits
+# Jarvis iOS FREE — real native iPhone app (3.3.17, build 186)
 
-## What GitHub can do free
-GitHub Actions macOS runners compile a real iOS app with Xcode.
-Public repo = free macOS minutes. This folder builds an **unsigned**
-`Jarvis-unsigned.ipa` (native SwiftUI shell + WKWebView loading the live
-Jarvis `/app`, sign-in kept, mic/camera permission strings included).
-No Mac, no $99/yr Apple Developer account, no card.
+This is a **real native Swift/SwiftUI app**, not a web page in a shell.
+Bright blue orb (red while thinking), native chat bubbles, composer at
+the bottom, brain choice (Gemini / ChatGPT / Groq / Jarvis Auto), Live
+voice (British Jarvis voice + mic dictation, mic off after 3 seconds of
+silence), Tools (Editing, Enhancer, Learning chalkboard, Calculator
+board, XO game, Reminder), Muse-style Settings with search and a usage
+plan card. Chat talks to the Jarvis backend
+`https://jarvis-brain-wn4n.onrender.com` (`/onboard`, `/chat`).
+Sign-in is Gmail-name boom: type your name once, no password, Jarvis
+remembers it on the iPhone. Needs iOS 16 or newer.
 
-## What GitHub cannot do
-GitHub cannot sign the IPA for other people's iPhones. Apple only lets
-an app install if it is signed for that device. Without the paid
-developer account, each iPhone owner signs it themselves with a
-**free Apple ID** using SideStore / AltStore / Sideloadly.
+FREE edition: public, daily restrictions stay (time / enhance 3 /
+create 3 / video 1 bars in Settings, reset daily). A VIP code still
+unlocks VIP inside the app.
 
-Honest free-Apple-ID limits (Apple's rules, same for every tool):
-- App stops opening after **7 days** unless refreshed (SideStore refreshes
-  on the iPhone itself; AltStore needs the computer on same Wi-Fi;
-  Sideloadly needs the computer + cable again). Refresh keeps data.
-- Max **3 sideloaded apps** active at once (SideStore/AltStore counts as 1).
-- One-time setup needs a **computer once** (Windows/Mac/Linux) for
-  SideStore/AltStore pairing. No computer at all = use the Safari PWA.
-- Developer Mode must be ON (Settings → Privacy & Security → Developer
-  Mode, iOS 16+), and trust the Apple ID in Settings → General →
-  VPN & Device Management.
-- No App Store, no TestFlight, no push notifications / background wake
-  word / floating orb like Android. It is a real installed app icon,
-  not a browser shortcut, but the Jarvis face inside is the web app.
+## Signing guide (free Apple ID, 7-day refresh)
 
-## Install steps for an iPhone friend
-1. One-time: set up SideStore (docs.sidestore.io) with a computer once,
-   sign in with free Apple ID. Or AltStore/Sideloadly if a computer is
-   always nearby.
-2. Download `Jarvis-unsigned.ipa` from the GitHub Actions artifact
-   (or release, once published there).
-3. SideStore → My Apps → + → pick the IPA. It signs + installs.
-4. Settings → Privacy & Security → Developer Mode ON → restart.
-   Settings → General → VPN & Device Management → Trust.
-5. Every few days open SideStore → Refresh All (before 7 days pass).
+GitHub Actions (macOS) compiles an **unsigned** `Jarvis-unsigned.ipa`.
+Apple only installs apps signed for that iPhone, so each person signs
+it themselves with a **free Apple ID** — no $99/yr account, no card:
+
+1. One-time: set up SideStore (docs.sidestore.io) or AltStore with a
+   computer once (Windows/Mac/Linux), sign in with your free Apple ID.
+   Sideloadly also works with a computer + cable each time.
+2. Download `Jarvis-unsigned.ipa` from the GitHub release / Actions
+   artifact.
+3. SideStore -> My Apps -> + -> pick the IPA. It signs and installs.
+4. iPhone Settings -> Privacy & Security -> Developer Mode ON ->
+   restart. Settings -> General -> VPN & Device Management -> Trust
+   your Apple ID.
+5. **Every 7 days**: open SideStore -> Refresh All before the 7 days
+   pass (AltStore: same Wi-Fi as the computer). Refresh keeps your
+   data. If it expires, refresh and it opens again.
+6. Max 3 sideloaded apps at once on a free Apple ID (SideStore counts
+   as 1). No computer at all = use the Safari PWA instead.
+
+Never put Apple ID passwords in GitHub secrets: signing happens on
+each person's own iPhone/computer, never in CI.
+
+## Plain truth about iPhone
+
+Apple does not let any app like this replace Siri, read messages from
+other apps, float over other apps, listen in the background for a wake
+word, or send push notifications in this free-signed build. Jarvis
+works fully inside its own app window, with local reminders.
+It has **not been tested on a real iPhone yet**, and the IPA size is
+unknown until the CI build runs.
 
 ## Where to put this
+
 Copy this folder as `ios/` plus `.github/workflows/build-ios-ipa.yml`
 into the **public** `Jarvis.apk` repo (free macOS minutes), then
-Actions → Build Jarvis iOS IPA → Run workflow → download artifact.
-Do not put Apple ID passwords in GitHub secrets for signing — signing
-happens on each person's own iPhone/computer, never in CI.
+Actions -> Build Jarvis iOS FREE IPA -> Run workflow -> download the
+artifact / release IPA.
 
-## VIP (creator + friends)
+## About the creator (also inside the app)
 
-VIP is server-side on the same backend as Android: creator Google account gets VIP free forever automatically; close friends redeem a free one-use code in Tools > Private & safe > VIP code inside the iPhone app/PWA, same as Android. No Apple payment needed for creator/friend-code VIP.
-
-
-## Jarvis on iPhone, simple (version 3.3.17, build 185)
-FREE and VIP look and work the same. Open the app and you see one
-simple Jarvis screen: sign in once, then type or tap the mic and
-talk. Everything advanced stays hidden inside the app's own menus
-until you open them. Nothing extra is put on the first screen.
-
-New in build 185: final polish on the shared Jarvis page —
-clean face, no overlay card, bright orb, easy brain choice,
-clean writing inside its box. Same page Android uses, so
-iPhone and Android stay the same.
-
-The mic opens once when Jarvis asks you something. If you say
-nothing for 3 seconds it goes away by itself. It does not keep
-coming back on its own, and it stays only while you are speaking.
-
-About the creator, inside the app: O.triumphant.k, Nigeria, phone
-+2349126634922, website https://try-off-nt-creations.onrender.com
-(tap it, or copy it as plain text).
-
-Turn things on in the iPhone Settings app:
-- Notifications: Settings -> Notifications -> Jarvis -> Allow
-  Notifications ON.
-- Mic and camera: Settings -> Privacy & Security -> Microphone /
-  Camera -> Jarvis ON.
-
-Plain truth about iPhone: Apple does not let any app like this
-replace Siri, read messages from other apps, float over other
-apps, listen in the background for a wake word, or send push
-notifications in this free-signed build. Jarvis works inside its
-own app window. The app icon is the green board with the black AI
-chip. Each person signs the app with their own free Apple ID and
-refreshes it before 7 days pass (steps above). It has not been
-tested on a real iPhone yet. This build shows the new page only
-after the Jarvis server update is pushed; until then the app
-still shows the older live page.
+O.triumphant.k, Nigeria, +2349126634922, triumphantottah@gmail.com,
+GitHub triumphant-TRY-OFF-NT, motto ALWAYS TRY,
+https://try-off-nt-creations.onrender.com
+Designed and created by ~TRY-ÕFF-NT~.
