@@ -5,7 +5,7 @@ const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain,
         shell, nativeImage, screen } = require("electron");
 const path = require("path");
 
-const APP_URL = "https://jarvis-brain-wn4n.onrender.com/app";
+const APP_URL = "https://jarvis-brain-wn4n.onrender.com/app?build=183";
 let mainWin = null;
 let orbWin = null;
 let tray = null;
