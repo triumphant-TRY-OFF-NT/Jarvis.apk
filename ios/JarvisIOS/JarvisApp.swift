@@ -18,8 +18,9 @@ struct ContentView: View {
 }
 
 struct JarvisWebView: UIViewRepresentable {
+    // JV_MORE_FEATURES_V165 JV_GLOW_STRENGTH_V165 JV_HELMET_BLUE_V164 JV_HELMET_SMALL_V163 JV_BIG_FEATURE_V166 JV_SETTINGS_PRESS_V166 JV_EMOJI_MOOD_V166 JV_UI_ENGLISH_V166 JV_SETTINGS_VIDEO_V167 JV_SETTINGS_SEARCH_CLAP_LIVE_MOOD_V168 JV_VIDEO_GLITCH_V169 JV_BROWSER_FAULTS_V170 JV_REPO_BIG_V170 JV_SPOKEN_AUTO_V171 JV_PIDGIN_FIX_V172 JV_ENHANCER_SHARP_V173 JV_ENHANCER_FIX_V174 JV_ENHANCER_100_V175 JV_BRAINS_SHOW_V176 JV_FAULTS_V177 JV_BRIGHT_BOARD_V178 JV_MISSED_CALL_V179 JV_FINAL_V180 JV_MIC_LOOP_V181 JV_CREDIT_V181 JV_SIMPLE_V182 JV_CREDIT_V182 JV_POLISH_V183 JV_SETTINGS_V184 JV_USAGE_V184 JV_BUSY_V185: same Life OS + Settings press + Mood and emojis + English UI page as Android + green motherboard AppIcon; final polish, clean face no overlay card, shared Jarvis page (same page as Android); build183 cache-bust so iPhone does not stay old.
     // Same live Jarvis the PWA uses, so chat/brains/updates stay in sync.
-    private let startURL = URL(string: "https://jarvis-brain-wn4n.onrender.com/app")!
+    private let startURL = URL(string: "https://jarvis-brain-wn4n.onrender.com/app?build=185")!
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
