@@ -2,8 +2,12 @@ import SwiftUI
 import AVFoundation
 import Speech
 
-// Live voice: British Jarvis voice out, speech recognition in.
-// Mic turns itself off after 3 seconds of silence.
+// Live voice (build268): British Jarvis voice out, speech recognition in.
+// Orb is purple while listening, red while thinking, bright blue otherwise.
+// Mic stops after 5 seconds of SILENCE (build268): every new bit of
+// recognised speech resets the silence timer, so talking longer than
+// 5 seconds is never hard-cut. No loop/restart after it stops;
+// saying only "ignore" (standalone command) stops it at once.
 @MainActor
 final class SpeechManager: NSObject, ObservableObject {
     static let shared = SpeechManager()
@@ -20,28 +24,149 @@ final class SpeechManager: NSObject, ObservableObject {
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var silenceTimer: Timer?
-    private var lastHeard = Date()
+    static let micSilenceSeconds: TimeInterval = 5.0 // JV_MIC_5S_V207 5s of silence, reset on speech
+    static let speechRMSThreshold: Float = 0.012 // JV_V220 speech-level RMS resets the silence timer
+    private var activeUtteranceIDs: Set<ObjectIdentifier> = []
+    private var lastSilenceReset = Date.distantPast
 
     nonisolated override init() {
         super.init()
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String, rate: Float = 0.5) {
-        let clean = JarvisText.clean(text)
+    // Butler (British) included in Normal and VIP; premium named voices VIP
+    // (gated in Settings/store). If the named voice is not
+    // installed on this iPhone, closest British/US voice is used.
+    func speak(_ text: String, rate: Float = 0.5, voiceName: String = "Butler") {
+        // JV_V220: strip links/emails/codes/phones/emojis
+        // before speaking, and chunk long text into queued
+        // utterances instead of truncating at 900 chars, so
+        // Morning Brief and long replies speak in full.
+        let clean = JarvisText.speechClean(text)
         guard !clean.isEmpty else { return }
+        stopSpeaking()
         stop()
-        let utterance = AVSpeechUtterance(string: String(clean.prefix(900)))
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-GB")
-        utterance.rate = min(max(rate, 0.35), 0.65)
-        utterance.pitchMultiplier = 0.92
+        let voice: AVSpeechSynthesisVoice?
+        let pitch: Float
+        if voiceName != "Butler",
+           let named = AVSpeechSynthesisVoice.speechVoices().first(where: {
+               $0.name.localizedCaseInsensitiveContains(voiceName)
+           }) {
+            voice = named
+            pitch = 1.0
+        } else {
+            voice = AVSpeechSynthesisVoice(language: "en-GB")
+            pitch = 0.92
+        }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
-        isSpeaking = true
-        synthesizer.speak(utterance)
+        let chunks = SpeechManager.speechChunks(clean)
+        isSpeaking = !chunks.isEmpty
+        for chunk in chunks {
+            let utterance = AVSpeechUtterance(string: chunk)
+            utterance.voice = voice
+            utterance.pitchMultiplier = pitch
+            utterance.rate = min(max(rate, 0.35), 0.65)
+            activeUtteranceIDs.insert(ObjectIdentifier(utterance))
+            synthesizer.speak(utterance)
+        }
+    }
+
+    /// Split into <=limit-char chunks at sentence ends, then
+    /// spaces; a single huge word is kept whole, never cut.
+    /// JV_V221: a sentence end must be followed by a space,
+    /// newline or the end of the text, so decimals (4.5,
+    /// digit.period.digit) and abbreviations (Dr., e.g.,
+    /// initials) at the boundary are never split; an earlier
+    /// real sentence end is preferred instead.
+    private static func speechChunks(_ text: String, limit: Int = 400) -> [String] {
+        let abbreviations: Set<String> = [
+            "dr", "mr", "mrs", "ms", "prof", "sr", "jr", "st",
+            "vs", "approx", "dept", "fig", "no", "vol", "pp",
+            "eg", "ie", "etc", "al", "jan", "feb", "mar",
+            "apr", "jun", "jul", "aug", "sep", "sept", "oct",
+            "nov", "dec"
+        ]
+        // True when the period at `dot` ends an abbreviation
+        // or a single-letter initial, not a sentence.
+        func isAbbreviation(_ chars: [Character], _ dot: Int) -> Bool {
+            var word = ""
+            var sawInternalPeriod = false
+            var i = dot - 1
+            while i >= 0 && (chars[i].isLetter || chars[i] == ".") {
+                if chars[i] == "." {
+                    sawInternalPeriod = true
+                } else {
+                    word = String(chars[i]) + word
+                }
+                i -= 1
+            }
+            let key = word.lowercased()
+            // Empty word (period after a digit, e.g. "4.5.")
+            // is a real sentence end, not an abbreviation.
+            // Initialisms with internal periods (U.S.A.,
+            // Ph.D.) count as abbreviations too.
+            return !key.isEmpty && (key.count == 1
+                || sawInternalPeriod || abbreviations.contains(key))
+        }
+        var chunks: [String] = []
+        var rest = Array(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        while rest.count > limit {
+            let window = Array(rest.prefix(limit))
+            var cut: Int? = nil // exclusive end of the head chunk
+            var i = window.count - 1
+            while i >= 0 {
+                let c = window[i]
+                if ".!?;\n".contains(c) {
+                    let next: Character? = i + 1 < rest.count ? rest[i + 1] : nil
+                    let followedBySpaceOrEnd = next == nil || next == " "
+                        || next == "\n" || next == "\t"
+                    if c == "\n" || followedBySpaceOrEnd {
+                        if c == "." && isAbbreviation(window, i) {
+                            i -= 1
+                            continue
+                        }
+                        cut = i + 1
+                        break
+                    }
+                }
+                i -= 1
+            }
+            if let found = cut, found < limit / 3 { cut = nil }
+            if cut == nil {
+                // Last space, but not the space right after an
+                // abbreviation, so "Dr. Smith" stays together.
+                var j = window.count - 1
+                while j >= 0 {
+                    if window[j] == " " || window[j] == "\n" {
+                        if j > 0 && window[j - 1] == "."
+                            && isAbbreviation(window, j - 1) {
+                            j -= 1
+                            continue
+                        }
+                        cut = j
+                        break
+                    }
+                    j -= 1
+                }
+            }
+            guard let cut, cut > 0 else { break }
+            let head = String(rest[..<cut])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !head.isEmpty { chunks.append(head) }
+            rest = Array(rest[cut...])
+            while let first = rest.first,
+                  first == " " || first == "\n" || first == "\t" {
+                rest.removeFirst()
+            }
+        }
+        let tail = String(rest).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !tail.isEmpty { chunks.append(tail) }
+        return chunks
     }
 
     func stopSpeaking() {
+        activeUtteranceIDs = []
         synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false
     }
@@ -88,31 +213,75 @@ final class SpeechManager: NSObject, ObservableObject {
             request = req
             audioEngine = engine
 
+            var lastLevelDispatch = Date.distantPast
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                 req.append(buffer)
                 let rms = SpeechManager.rms(buffer)
+                let now = Date()
+                // JV_V220 throttle main-thread updates to ~4/s.
+                guard now.timeIntervalSince(lastLevelDispatch) >= 0.25 else { return }
+                lastLevelDispatch = now
                 Task { @MainActor in
-                    guard let self else { return }
+                    guard let self, self.isListening else { return }
                     self.level = min(1, CGFloat(rms) * 18)
-                    if rms > 0.012 { self.lastHeard = Date() }
+                    // JV_V220 speech-level RMS resets the 5s
+                    // silence timer even before words arrive.
+                    if rms >= SpeechManager.speechRMSThreshold {
+                        self.noteSpeech()
+                    }
                 }
             }
             engine.prepare()
             try engine.start()
             isListening = true
-            lastHeard = Date()
-            status = "Listening... speak now. I stop after 3 seconds of silence."
+            status = "Listening... speak now. Mic stops after 5 seconds of silence; keep talking and it stays open. Say only ignore to stop."
             startSilenceWatch()
 
             task = recognizer.recognitionTask(with: req) { [weak self] result, error in
                 Task { @MainActor in
                     guard let self else { return }
                     if let result {
-                        self.transcript = result.bestTranscription.formattedString
-                        self.lastHeard = Date()
+                        let heard = result.bestTranscription.formattedString
+                        // JV_V221: only the exact standalone
+                        // command "ignore" (punctuation allowed)
+                        // stops the mic, and only once the
+                        // transcript is final/stable. A partial
+                        // "ignore" may be the start of a longer
+                        // sentence ("ignore me and tell me..."),
+                        // so it must never stop listening early;
+                        // the longer final transcript is kept
+                        // and can be sent as normal. The
+                        // silence timer below applies the same
+                        // rule to a stable exact "ignore".
+                        let command = heard.lowercased()
+                            .trimmingCharacters(in: .whitespacesAndNewlines
+                                .union(.punctuationCharacters))
+                        if result.isFinal && command == "ignore" {
+                            self.transcript = ""
+                            self.stop()
+                            self.status = "Ignored. Mic is off."
+                            return
+                        }
+                        if heard != self.transcript && !heard.isEmpty {
+                            self.noteSpeech() // JV_MIC_5S_V207 speech resets silence timer
+                        }
+                        self.transcript = heard
                         if result.isFinal { self.stop() }
                     }
-                    if error != nil { self.stop() }
+                    if error != nil {
+                        // JV_V221 recognition ended (stable):
+                        // an exact standalone "ignore" is the
+                        // stop command, never a message to send.
+                        let ended = self.transcript.lowercased()
+                            .trimmingCharacters(
+                                in: .whitespacesAndNewlines
+                                    .union(.punctuationCharacters))
+                        if ended == "ignore" {
+                            self.transcript = ""
+                            self.status = "Ignored. Mic is off."
+                        }
+                        self.stop()
+                    }
                 }
             }
         } catch {
@@ -121,17 +290,42 @@ final class SpeechManager: NSObject, ObservableObject {
         }
     }
 
+    /// Speech heard (transcript change or speech-level RMS):
+    /// push the 5-second silence deadline out again.
+    /// Throttled so RMS callbacks cannot churn the timer.
+    private func noteSpeech() {
+        guard isListening else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastSilenceReset) >= 0.8 else { return }
+        startSilenceWatch()
+    }
+
     private func startSilenceWatch() {
+        lastSilenceReset = Date()
         silenceTimer?.invalidate()
-        silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
+        // 5 seconds of silence (not a hard 5-second recording cap):
+        // noteSpeech() reschedules this whenever speech is recognised.
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: SpeechManager.micSilenceSeconds, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.isListening else { return }
-                if Date().timeIntervalSince(self.lastHeard) >= 3.0 {
+                // JV_V221 stable transcript: 5s of silence
+                // after only "ignore" means the standalone
+                // command, so stop and clear it instead of
+                // leaving it ready to send. A longer stable
+                // transcript ("ignore me...") is kept.
+                let stable = self.transcript.lowercased()
+                    .trimmingCharacters(in: .whitespacesAndNewlines
+                        .union(.punctuationCharacters))
+                if stable == "ignore" {
+                    self.transcript = ""
                     self.stop()
-                    self.status = self.transcript.isEmpty
-                        ? "I heard nothing, so the mic is off. Tap it when you are ready."
-                        : "Got it. Tap Ask Jarvis, or tap the mic to add more."
+                    self.status = "Ignored. Mic is off."
+                    return
                 }
+                self.stop()
+                self.status = self.transcript.isEmpty
+                    ? "5 seconds of silence and I heard nothing, so the mic is off. Tap it when you are ready."
+                    : "Got it. Tap Ask Jarvis, or tap the mic to add more."
             }
         }
     }
@@ -167,10 +361,20 @@ final class SpeechManager: NSObject, ObservableObject {
 
 extension SpeechManager: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.isSpeaking = false }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in
+            // JV_V220 chunked speech: speaking ends only when
+            // the last queued utterance finishes.
+            self.activeUtteranceIDs.remove(id)
+            if self.activeUtteranceIDs.isEmpty { self.isSpeaking = false }
+        }
     }
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.isSpeaking = false }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in
+            self.activeUtteranceIDs.remove(id)
+            if self.activeUtteranceIDs.isEmpty { self.isSpeaking = false }
+        }
     }
 }
 
@@ -205,12 +409,14 @@ struct LiveView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                OrbView(thinking: store.thinking, size: 170)
+                OrbView(thinking: store.thinking, waking: speech.isListening, size: 170, status: store.orbStatusText)
                     .padding(.top, 18)
                 Text(store.thinking ? "Thinking..." : (speech.isSpeaking ? "Jarvis is speaking" : "Live"))
                     .font(.title3.weight(.semibold))
                     .foregroundColor(.white)
                 VoiceWave(level: speech.level, active: speech.isListening || speech.isSpeaking)
+                Text("Tap orb to change style")
+                    .font(.caption).foregroundColor(JarvisTheme.muted)
                 Text(speech.status)
                     .font(.subheadline)
                     .foregroundColor(JarvisTheme.muted)
@@ -262,7 +468,7 @@ struct LiveView: View {
                     Button("Stop voice") { speech.stopSpeaking() }
                         .foregroundColor(JarvisTheme.muted)
                 }
-                Text("Brain: \(store.brain.label). Change it in Chat or Settings.")
+                Text("Brain: \(store.effectiveBrain.label). Voice: \(store.effectiveVoiceName). Change them in Chat or Settings.")
                     .font(.caption)
                     .foregroundColor(JarvisTheme.muted)
             }
@@ -278,7 +484,7 @@ struct LiveView: View {
         Task { @MainActor in
             let reply = await store.send(text)
             lastReply = reply
-            speech.speak(reply, rate: Float(store.voiceRate))
+            speech.speak(reply, rate: Float(store.voiceRate), voiceName: store.effectiveVoiceName)
         }
     }
 }
