@@ -1,0 +1,34 @@
+<!doctype html><html><head><!-- build285 JV_V286 JV_V285 JV_V284 JV_V283 JV_V282 JV_V281 JV_V280 JV_V279 JV_V278 JV_V277 JV_V276 JV_V275 JV_V274 JV_V273 JV_V272 JV_V271 JV_V270 JV_V269 JV_V268 JV_V267 JV_V266 JV_V265 JV_V264 JV_V263 JV_V262 JV_V261 JV_V260 JV_V259 JV_V258 JV_V257 JV_V256 JV_V255 labels v285 parent v284 --><meta charset="utf-8"><title>Jarvis</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#050a12;color:#dbeafe;font-family:Segoe UI,Arial,sans-serif;overflow:hidden}
+#frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#050a12}
+#cover{position:fixed;inset:0;background:radial-gradient(circle at 50% 38%,#0b2a4a 0,#050a12 55%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5;transition:opacity .5s}
+#cover.hide{opacity:0;pointer-events:none}
+.orb{width:150px;height:150px;border-radius:50%;border:2px solid #38bdf8;box-shadow:0 0 45px #0284c7,inset 0 0 45px #0369a1;position:relative;animation:pulse 1.6s ease-in-out infinite}
+.orb:before,.orb:after{content:"";position:absolute;inset:18px;border-radius:50%;border:1px solid #7dd3fc;transform:rotateX(65deg)}
+.orb:after{transform:rotateY(65deg)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+h1{margin:0;letter-spacing:8px;font-size:34px;color:#fff}
+p{margin:0;color:#93c5fd;font-size:16px}
+#retry{display:none;background:#0284c7;color:#fff;border:0;border-radius:24px;padding:12px 28px;min-height:48px;font-size:16px;cursor:pointer}
+.bar{position:absolute;left:50%;transform:translateX(-50%);bottom:28px;width:min(680px,90%);min-height:52px;border:1px solid #1e40af;border-radius:28px;padding:15px 22px;color:#93c5fd;background:rgba(15,23,42,.85);font-size:16px;text-align:left;cursor:pointer} /* JV_V254 tappable */
+</style></head><body>
+<iframe id="frame" src="app/jarvis.html"></iframe>
+<div id="cover"><div class="orb"></div><h1>JARVIS</h1><p id="msg">Opening Jarvis...</p>
+<button id="retry" onclick="location.reload()">Retry</button>
+<button type="button" class="bar" id="askBar" aria-label="Ask Jarvis">Ask Jarvis...</button></div>
+<script>
+var done=false;
+document.getElementById('frame').addEventListener('load',function(){
+  done=true;
+  setTimeout(function(){document.getElementById('cover').classList.add('hide')},350);
+});
+document.getElementById('askBar').addEventListener('click',function(){
+  document.getElementById('cover').classList.add('hide');
+  var f=document.getElementById('frame');
+  try{f.focus();var t=f.contentDocument&&f.contentDocument.getElementById('t');
+    if(t)t.focus();}catch(e){}
+});
+setTimeout(function(){if(!done){document.getElementById('msg').textContent='Jarvis is still opening. An older laptop can be slow. Please wait a moment, or tap Retry.';
+document.getElementById('retry').style.display='block';}},20000);
+</script></body></html>

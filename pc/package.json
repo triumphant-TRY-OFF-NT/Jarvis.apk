@@ -1,17 +1,43 @@
 {
-  "name": "jarvis-pc",
-  "version": "3.3.17",
-  "description": "Jarvis for PC — personal AI by TRY-OFF-NT. ALWAYS TRY",
-  "main": "main.js",
-  "author": "TRY-OFF-NT",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win portable" },
-  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
-  "build": {
-    "appId": "com.tryoffnt.jarvis.pc",
-    "productName": "Jarvis",
-    "files": ["main.js", "preload.js", "orb-preload.js", "orb.html", "build/icon.png", "package.json"],
-    "win": { "target": "portable", "icon": "build/icon.png",
-             "artifactName": "Jarvis-PC-${version}.exe" },
-    "portable": { "artifactName": "Jarvis-PC-${version}.exe" }
+ "name": "jarvis-pc-offline-free",
+ "version": "3.3.17",
+ "description": "Jarvis for PC OFFLINE interface by TRY-OFF-NT",
+ "main": "main.js",
+ "author": "TRY-OFF-NT",
+ "devDependencies": {
+  "electron": "22.3.27",
+  "electron-builder": "24.13.3"
+ },
+ "build": {
+  "appId": "com.tryoffnt.jarvis.pc.offline.free",
+  "productName": "Jarvis",
+  "files": [
+   "main.js",
+   "preload.js",
+   "orb-preload.js",
+   "orb.html",
+   "build/icon.png",
+   "package.json",
+   "app/**",
+   "shell.html",
+   "LICENSE",
+   "NOTICE"
+  ],
+  "win": {
+   "target": [
+    {
+     "target": "portable",
+     "arch": [
+      "ia32"
+     ]
+    }
+   ],
+   "icon": "build/icon.png",
+   "artifactName": "Jarvis-PC-OFFLINE-Normal-32bit-v285.exe",
+   "signAndEditExecutable": false
+  },
+  "portable": {
+   "artifactName": "Jarvis-PC-OFFLINE-Normal-32bit-v285.exe"
   }
+ }
 }
