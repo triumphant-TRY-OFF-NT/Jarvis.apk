@@ -1,4 +1,4 @@
-# Jarvis iOS Normal — real native iPhone app (3.3.17, build285)
+# Jarvis iOS Normal — real native iPhone app (3.3.17, build325)
 
 This is a **real native Swift/SwiftUI app**, not a web page in a shell.
 Bright blue orb (purple waking/listening, red while thinking; tap orb to change style, remembered), native chat bubbles, composer at
@@ -9,7 +9,7 @@ plan card. Chat talks to the Jarvis backend
 `https://jarvis-brain-wn4n.onrender.com` (`/chat`).
 Sign-in order: phone number + password first; Continue with Google is kept below that where Google exists. Google sign-in is not available in this iPhone build yet (cannot be faked), so use number + password here (Continue with Google is on the web/Android first screen). No SMS code for normal sign-in — an SMS code is only for trouble signing in / forgot password, and only if SMS is set up (NigeriaSMS free 100; if the free SMS codes have finished, Jarvis says so honestly). Register-first: the app calls `/auth/phone/register` first; only a 409 `account_exists` falls back to `/auth/phone/login` with the same password. The device token is stored in the iOS Keychain, so this iPhone is a trusted device: reopening needs no password until logout, account deletion or server revoke (checked via `/auth/device/resume` on open; offline keeps the token). Logout and delete-account in Settings > Profile clear the Keychain token. Nickname is optional later (Settings > Profile), never a first-screen loop. Needs iOS 16 or newer.
 
-## Forgot / change password (iOS parity; labels build285)
+## Forgot / change password (iOS parity; labels build325)
 
 Same code in the Normal and private VIP trees. Local only, not
 pushed, no IPA built or claimed for this fix, and not tested on a
@@ -58,14 +58,14 @@ on the phone (checked fresh from the server each launch).
 
 ## Signing guide (free Apple ID, 7-day refresh)
 
-GitHub Actions (macOS) compiles the unsigned Normal IPA, `Jarvis-Normal-unsigned.ipa` (build285 after the next CI run; until then the current download link may serve a previous build — do not claim the linked file is build285 yet. Google sign-in is not available in this iPhone build yet (cannot be faked) — sign in with phone number + password first; Continue with Google is on web/Android).
+GitHub Actions (macOS) compiles the unsigned Normal IPA, `Jarvis-Normal-unsigned.ipa` (build325 after the next CI run; until then the current download link may serve a previous build — do not claim the linked file is build325 yet. Google sign-in is not available in this iPhone build yet (cannot be faked) — sign in with phone number + password first; Continue with Google is on web/Android).
 Apple only installs apps signed for that iPhone, so each person signs
 it themselves with a **free Apple ID** — no $99/yr account, no card:
 
 1. One-time: set up SideStore (docs.sidestore.io) or AltStore with a
    computer once (Windows/Mac/Linux), sign in with your free Apple ID.
    Sideloadly also works with a computer + cable each time.
-2. Download `Jarvis-Normal-unsigned.ipa` (Normal IPA; build285 after the next CI run, current link may serve a previous build) from the GitHub release / Actions
+2. Download `Jarvis-Normal-unsigned.ipa` (Normal IPA; build325 after the next CI run, current link may serve a previous build) from the GitHub release / Actions
    artifact.
 3. SideStore -> My Apps -> + -> pick the IPA. It signs and installs.
 4. iPhone Settings -> Privacy & Security -> Developer Mode ON ->
@@ -80,14 +80,14 @@ it themselves with a **free Apple ID** — no $99/yr account, no card:
 Never put Apple ID passwords in GitHub secrets: signing happens on
 each person's own iPhone/computer, never in CI.
 
-## build285 IPA status (honest)
+## build325 IPA status (honest)
 
 The v267 source and CI workflow are prepared locally. No v267 IPA
 is claimed yet: it exists only after the GitHub Actions macOS
 workflow runs successfully and produces the artifact. Not pushed
 in this step.
 
-## Morning Brief (build285)
+## Morning Brief (build325)
 
 Morning Brief call is VIP (Butler voice included in Normal and VIP). On iPhone it is a
 local notification for the next occurrence of your chosen morning
@@ -101,7 +101,7 @@ Mic stops after 5 seconds of silence everywhere; recognised
 speech resets the timer, so long speech is not hard-cut. No loop;
 say "ignore" to stop. JV_MORNING_BRIEF_V204 JV_MIC_5S_V207
 
-## Email (build285)
+## Email (build325)
 
 Tools > Email: preview/edit first, then the system mail sheet (or
 mailto fallback) opens and YOU tap Send. Jarvis never sends
@@ -111,7 +111,7 @@ across To/CC/BCC, duplicates count once, CC/BCC are VIP-only and
 are cleared if VIP expires). Butler/basic chat stay in Normal.
 JV_MAIL_V204
 
-## WhatsApp Bot (build285)
+## WhatsApp Bot (build325)
 
 Tools/Settings > WhatsApp Bot (VIP only): status OFF / not
 connected, bot not live until official Meta WhatsApp Cloud API
@@ -159,4 +159,4 @@ Jarvis is designed and created by TRY-OFF-NT. Please do not copy, rebrand, redis
 
 See [`LICENSE`](../LICENSE) and [`NOTICE`](../NOTICE). Third-party materials remain under their own licences.
 
-build285: Normal app redeems one-account VIP codes in Settings > Your plan (backend POST /vip/redeem) and refreshes account VIP via GET /vip/status on launch/sign-in/Settings. VIP entitlement is in-memory only (never UserDefaults), no X-Jarvis-Edition header is sent, sign-in token lives in the iOS Keychain. Same code in the private VIP tree. Local only, not pushed, no IPA built or claimed.
+build325: Normal app redeems one-account VIP codes in Settings > Your plan (backend POST /vip/redeem) and refreshes account VIP via GET /vip/status on launch/sign-in/Settings. VIP entitlement is in-memory only (never UserDefaults), no X-Jarvis-Edition header is sent, sign-in token lives in the iOS Keychain. Same code in the private VIP tree. Local only, not pushed, no IPA built or claimed.
