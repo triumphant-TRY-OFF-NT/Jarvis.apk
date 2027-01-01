@@ -161,4 +161,4 @@ See [`LICENSE`](../LICENSE) and [`NOTICE`](../NOTICE). Third-party materials rem
 
 build338: Normal app redeems one-account VIP codes in Settings > Your plan (backend POST /vip/redeem) and refreshes account VIP via GET /vip/status on launch/sign-in/Settings. VIP entitlement is in-memory only (never UserDefaults), no X-Jarvis-Edition header is sent, sign-in token lives in the iOS Keychain. Same code in the private VIP tree. Local only, not pushed, no IPA built or claimed.
 
-build342 Normal source (2027-01-01): orb/Send/Tools/feature interfaces update, same as Android Normal v343. IPA/real iPhone unverified.
+build342 Normal source (2027-01-01): orb/Send/Tools/feature interfaces update, same as Android Normal v346. IPA/real iPhone unverified.
