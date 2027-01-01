@@ -57,4 +57,4 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Third-party materials remain un
 
 WhatsApp Bot (build266, JV_WA_BOT_V207): tray/orb menu "WhatsApp Bot (VIP, OFF - not connected)" opens Jarvis, where the page owns the WhatsApp Bot spot (the old preload __JV_WHATSAPP_BOT__ helper was removed as dead code; likewise __JV_MIC_WINDOW_SECONDS — the page enforces the 5s-of-silence mic rule itself). Not a live bot: VIP only, bot not live until official Meta WhatsApp Cloud API setup, no pairing code, group tagged only, Busy joined, compose Send disabled honestly while OFF (final Send tap user only when connected).
 
-build341 Normal source (2027-01-01): loads live /app v341. exe/Dell unverified.
+build342 Normal source (2027-01-01): loads live /app v343. exe/Dell unverified.
